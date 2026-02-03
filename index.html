@@ -32,6 +32,7 @@
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
+      overflow-x:hidden;
     }
 
     /* ===== Soft vignette ===== */
@@ -57,7 +58,7 @@
       border-radius:22px;
       padding:30px 26px 26px;
       text-align:center;
-      position:relative;
+      position:relative; /* needed for dodging No button */
       overflow:hidden;
 
       box-shadow:
@@ -162,10 +163,26 @@
       margin-top:18px;
     }
 
+    /* ===== Cricket celebration canvas & shout ===== */
     .confetti{
       position:fixed;
       inset:0;
       pointer-events:none;
+      z-index:4; /* sit above everything */
+    }
+    .shout{
+      position:fixed;
+      top:20%;
+      width:100%;
+      text-align:center;
+      font-size:48px;
+      font-weight:800;
+      color:#fff;
+      text-shadow:0 6px 20px rgba(0,0,0,.6);
+      pointer-events:none;
+      opacity:0;
+      z-index:5;
+      transition: opacity .2s ease;
     }
   </style>
 </head>
@@ -181,7 +198,7 @@
 
     <p>
       Ukuba nawe kwenza yonke into ibengcono.
-Inhliziyo yami ikhetha wena🌹
+      Inhliziyo yami ikhetha wena 🌹
       So I’ve got one important question…
     </p>
 
@@ -193,46 +210,136 @@ Inhliziyo yami ikhetha wena🌹
     <p class="footer">— From <span id="meName">YOURS</span> 🫶</p>
   </div>
 
+  <!-- Cricket shout & celebration canvas -->
+  <div class="shout" id="shout">SIIIIX!!! 🏏🔥</div>
   <canvas class="confetti" id="confetti"></canvas>
 
   <script>
+    // Personalization
     const herName = "MaKhuzwayo";
-    const myName = "YOURS";
-
+    const myName  = "YOURS";
     document.getElementById("gfName").textContent = herName;
     document.getElementById("meName").textContent = myName;
 
     const noBtn = document.getElementById("noBtn");
     const yesBtn = document.getElementById("yesBtn");
     const card  = document.getElementById("card");
+    const shout = document.getElementById("shout");
+
+    // ===== Make "No" dodge on mouse AND touch =====
+    function moveNo(){
+      const r = card.getBoundingClientRect();
+      noBtn.style.position = "absolute";
+      noBtn.style.left = Math.max(8, Math.random()*(r.width-120)) + "px";
+      noBtn.style.top  = Math.max(8, Math.random()*(r.height-180)+60) + "px";
+    }
+    noBtn.addEventListener("mouseenter", moveNo);              // desktop
+    noBtn.addEventListener("touchstart", e => {                // mobile
+      e.preventDefault(); moveNo();
+    }, { passive:false });
+
+    // ===== Cricket-style celebration on YES =====
     const canvas = document.getElementById("confetti");
     const ctx = canvas.getContext("2d");
-
-    let pieces = [];
-    let run = false;
+    let W,H, pieces=[], running=false, raf;
 
     function resize(){
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      // High-DPI friendly sizing
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.floor(innerWidth);
+      H = Math.floor(innerHeight);
+      canvas.style.width  = W + "px";
+      canvas.style.height = H + "px";
+      canvas.width  = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
     }
-    window.addEventListener("resize", resize);
-    resize();
+    addEventListener("resize", resize); resize();
 
-    noBtn.addEventListener("mouseenter", () => {
-      const r = card.getBoundingClientRect();
-      noBtn.style.left = Math.random()*(r.width-100)+"px";
-      noBtn.style.top  = Math.random()*(r.height-150)+60+"px";
-      noBtn.style.position = "absolute";
-    });
+    const items = ["🌸","🌹","🌺","💐","🌷","💮","🏏","🎉","👏","🔥"];
 
+    function makePiece(){
+      return {
+        x: Math.random()*W,
+        y: -40,
+        vy: 7 + Math.random()*10,      // fast drop
+        vx: -3 + Math.random()*6,      // lateral spread
+        r:  Math.random()*Math.PI,     // rotation
+        rv: (Math.random()-.5)*.3,     // rotation velocity
+        s:  22 + Math.random()*18,     // size
+        e:  items[Math.floor(Math.random()*items.length)],
+        life: 0
+      };
+    }
+
+    function drawPiece(p){
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.r);
+      ctx.font = `${p.s}px serif`;
+      ctx.fillText(p.e, 0, 0);
+      ctx.restore();
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+      pieces.forEach(p=>{
+        p.x += p.vx;
+        p.y += p.vy;
+        p.r += p.rv;
+        p.life++;
+      });
+      // keep only visible / fresh pieces
+      pieces = pieces.filter(p => p.y < H + 80 && p.life < 180);
+      pieces.forEach(drawPiece);
+
+      if(running || pieces.length){
+        raf = requestAnimationFrame(tick);
+      } else if (raf){
+        cancelAnimationFrame(raf);
+        raf = null;
+      }
+    }
+
+    function flashShout(){
+      const shouts = ["SIIIX!!! 🏏🔥", "WHAT A SHOT! 🎉", "TOP CLASS! 👏", "BANG! OUT THE PARK! 🏏"];
+      shout.textContent = shouts[Math.floor(Math.random()*shouts.length)];
+      shout.style.opacity = "1";
+      setTimeout(()=> shout.style.opacity="0", 1400);
+    }
+
+    function startCelebration(){
+      running = true;
+      flashShout();
+
+      // Rapid confetti/petal bursts (cricket style)
+      const burst = setInterval(()=>{
+        for(let i=0;i<45;i++) pieces.push(makePiece());
+        if(!raf) raf = requestAnimationFrame(tick);
+      }, 120);
+
+      // Strong celebration for ~6 seconds
+      setTimeout(()=>{
+        running = false;
+        clearInterval(burst);
+      }, 6000);
+
+      // Extra shouts during the celebration
+      const shoutTimer = setInterval(flashShout, 1600);
+      setTimeout(()=> clearInterval(shoutTimer), 5200);
+    }
+
+    // YES click → success message + celebration
     yesBtn.addEventListener("click", () => {
       card.innerHTML = `
         <div class="hearts"></div>
-        <h1>Yay! 🎉</h1>
+        <h1></h1>
         <p>${herName}, you just made <b>${myName}</b> the happiest person today!</p>
-        <p>Valentine's date is officially on 💖🌹</p>
+        <p>Let the celebration begin! 🌹</p>
       `;
+      startCelebration();
     });
   </script>
 </body>
 </html>
+
