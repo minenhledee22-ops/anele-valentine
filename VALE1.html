@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Be My Valentine?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root{
+      --card:#ffffff;
+      --accent:#ad1457;   /* 🌹 DARK ROMANTIC PINK */
+      --text:#3a2a2e;
+      --yes:#ff4d88;
+    }
+
+    *{ box-sizing:border-box }
+
+    /* ===== Background Image ===== */
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color:var(--text);
+
+      background-image:
+        linear-gradient(135deg,
+          rgba(255,182,193,.35),
+          rgba(173,20,87,.35)),
+        url("pic1.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    /* ===== Soft vignette ===== */
+    body::after{
+      content:"";
+      position:fixed;
+      inset:-10%;
+      pointer-events:none;
+      background: radial-gradient(
+        90% 90% at 50% 50%,
+        rgba(0,0,0,0) 60%,
+        rgba(0,0,0,.18) 100%);
+      mix-blend-mode:multiply;
+      opacity:.25;
+    }
+
+    /* ===== Card ===== */
+    .card{
+      width:min(92vw, 560px);
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(4px) saturate(1.05);
+      -webkit-backdrop-filter: blur(4px) saturate(1.05);
+      border-radius:22px;
+      padding:30px 26px 26px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+
+      box-shadow:
+        0 20px 40px rgba(173,20,87,.22),
+        0 6px 18px rgba(173,20,87,.12);
+      border:1px solid rgba(173,20,87,.16);
+    }
+
+    /* ===== Decorative Hearts (DARK PINK) ===== */
+    .hearts{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      opacity:.14;
+    }
+
+    .hearts::before,
+    .hearts::after{
+      content:"❤ ❤ ❤ ❤ ❤";
+      position:absolute;
+      left:12%;
+      top:10%;
+      font-size:48px;
+      color:var(--accent);
+      transform:rotate(-10deg);
+
+      /* ✨ Soft glowing effect */
+      text-shadow:
+        0 2px 6px rgba(173,20,87,.35),
+        0 0 10px rgba(173,20,87,.25);
+    }
+
+    .hearts::after{
+      left:auto;
+      right:10%;
+      top:auto;
+      bottom:12%;
+      transform:rotate(12deg);
+    }
+
+    h1{
+      font-size:clamp(26px,4.5vw,38px);
+      margin:6px 0 14px;
+      color:var(--accent);
+    }
+
+    p{
+      margin:0 0 18px;
+      line-height:1.55;
+    }
+
+    .name{
+      font-weight:700;
+      color:var(--accent);
+    }
+
+    .tagline{
+      font-size:13.5px;
+      color:#7a3250;
+      margin-top:-6px;
+    }
+
+    /* ===== Buttons ===== */
+    .buttons{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      margin-top:18px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      border:none;
+      border-radius:999px;
+      padding:12px 18px;
+      font-weight:600;
+      cursor:pointer;
+      transition:.15s ease;
+    }
+
+    .yes{
+      background:linear-gradient(180deg,#ff6fa3,#ff4d88);
+      color:#fff;
+      box-shadow:0 10px 18px rgba(173,20,87,.28);
+    }
+
+    .yes:hover{
+      transform:translateY(-2px) scale(1.02);
+    }
+
+    .no{
+      background:#f6e6eb;
+      color:#5b3c45;
+      position:relative;
+      min-width:80px;
+      border:1px solid rgba(173,20,87,.2);
+    }
+
+    .footer{
+      font-size:12px;
+      opacity:.85;
+      margin-top:18px;
+    }
+
+    .confetti{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card" id="card">
+    <div class="hearts"></div>
+
+    <h1>Will you be my Valentine?</h1>
+
+    <p>Sawubona <span class="name" id="gfName">MaKhuzwayo omuhle</span>,</p>
+    <p class="tagline"><em>Ngiyacela — uzoba iValentine yami</em> 🌹</p>
+
+    <p>
+      Ukuba nawe kwenza yonke into ibengcono.
+Inhliziyo yami ikhetha wena🌹
+      So I’ve got one important question…
+    </p>
+
+    <div class="buttons">
+      <button class="yes" id="yesBtn">Yes 💕</button>
+      <button class="no" id="noBtn">No 😅</button>
+    </div>
+
+    <p class="footer">— From <span id="meName">YOURS</span> 🫶</p>
+  </div>
+
+  <canvas class="confetti" id="confetti"></canvas>
+
+  <script>
+    const herName = "MaKhuzwayo";
+    const myName = "YOURS";
+
+    document.getElementById("gfName").textContent = herName;
+    document.getElementById("meName").textContent = myName;
+
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const card  = document.getElementById("card");
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+
+    let pieces = [];
+    let run = false;
+
+    function resize(){
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    noBtn.addEventListener("mouseenter", () => {
+      const r = card.getBoundingClientRect();
+      noBtn.style.left = Math.random()*(r.width-100)+"px";
+      noBtn.style.top  = Math.random()*(r.height-150)+60+"px";
+      noBtn.style.position = "absolute";
+    });
+
+    yesBtn.addEventListener("click", () => {
+      card.innerHTML = `
+        <div class="hearts"></div>
+        <h1>Yay! 🎉</h1>
+        <p>${herName}, you just made <b>${myName}</b> the happiest person today!</p>
+        <p>Valentine's date is officially on 💖🌹</p>
+      `;
+    });
+  </script>
+</body>
+</html>
